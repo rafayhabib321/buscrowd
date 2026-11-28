@@ -1,0 +1,55 @@
+import L from 'leaflet'
+import { LEVELS, OUTDATED_COLOR } from './crowd.js'
+import { shortHeading } from './routes.js'
+
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+// The coloured bus pin from the mockup: rounded box with signal bars + bus number,
+// a small tail pointing at the stop, and "to Malir" underneath.
+// `shift` moves the pin sideways (in px) so buses near the same stop do not overlap.
+export function busIcon({ code, level, direction, outdated = false, shift = 0 }) {
+  const color = outdated ? OUTDATED_COLOR : LEVELS[level].color
+  const filled = outdated ? 0 : LEVELS[level].bars
+  const number = escapeHtml(String(code).replace(/^BUS-/i, ''))
+  const bars = [6, 9, 12, 15]
+    .map(
+      (h, i) =>
+        `<span style="width:4px;height:${h}px;border-radius:1px;background:#fff;opacity:${i < filled ? 1 : 0.35}"></span>`,
+    )
+    .join('')
+  const heading = direction ? escapeHtml(shortHeading(direction)) : ''
+
+  const html = `
+    <div style="position:relative;width:60px;height:34px">
+      <div style="position:absolute;left:0;top:0;width:60px;height:26px;box-sizing:border-box;border-radius:9px;background:${color};border:2px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.3);display:flex;align-items:flex-end;gap:2px;padding:0 0 4px 8px;color:#fff;font:700 11px Inter,system-ui,sans-serif;line-height:1">
+        ${bars}<span style="margin-left:4px;align-self:center">${number}</span>
+      </div>
+      <div style="position:absolute;left:25px;top:25px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid ${color}"></div>
+    </div>
+    <div style="position:absolute;left:-20px;top:36px;width:100px;text-align:center;font:700 10px Inter,system-ui,sans-serif;color:#0f172a;-webkit-text-stroke:3px #fff;paint-order:stroke fill">${heading}</div>`
+
+  return L.divIcon({
+    className: 'bc-pin',
+    html,
+    iconSize: [60, 52],
+    iconAnchor: [30 - shift, 34],
+    popupAnchor: [shift, -34],
+  })
+}
+
+// Numbered stop circle, used on the route and admin preview maps.
+export function stopIcon(number, { terminal = false } = {}) {
+  const fill = terminal ? '#1D4ED8' : '#FFFFFF'
+  const text = terminal ? '#FFFFFF' : '#1D4ED8'
+  const html = `<div style="width:26px;height:26px;box-sizing:border-box;border-radius:999px;background:${fill};border:3px solid ${terminal ? '#fff' : '#1D4ED8'};box-shadow:0 1px 4px rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;color:${text};font:700 12px Inter,system-ui,sans-serif">${number}</div>`
+  return L.divIcon({ className: 'bc-pin', html, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -14] })
+}
+
+// "You are here" dot.
+export const userIcon = L.divIcon({
+  className: 'bc-pin',
+  html: '<div style="width:40px;height:40px;border-radius:999px;background:rgba(29,78,216,.15);display:flex;align-items:center;justify-content:center"><div style="width:16px;height:16px;border-radius:999px;background:#1D4ED8;border:3px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.35)"></div></div>',
+  iconSize: [40, 40],
+  iconAnchor: [20, 20],
+})

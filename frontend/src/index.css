@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/*
+  Design tokens taken from the BusCrowd UI mockup.
+  Blue is the brand colour. Red is used ONLY for the "Overloaded" level.
+*/
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --color-canvas: #f6f8fc;
+  --color-map: #eef2f7;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: #0f172a;
+  background: #e2e8f0;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+/* Leaflet: our own pins draw their own box, so remove the default white square. */
+.bc-pin {
+  background: transparent;
+  border: 0;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-map);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
