@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useMemo } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import { busIcon, stopIcon, userIcon } from '../lib/mapIcons.js'
-import { timeAgo } from '../lib/clock.js'
+import { minutesSince, timeAgo } from '../lib/clock.js'
 import { CrowdLabel } from './CrowdBars.jsx'
 import { DirectionChip } from './Chips.jsx'
 
@@ -21,6 +21,45 @@ function FitBounds({ points, fitKey, padding, paddingTopLeft, paddingBottomRight
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
   return null
+}
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// A marker that glides to its new position instead of jumping (a bus moving to the next stop
+// after a refresh). The Marker itself is always given its FIRST position; every later move is
+// drawn frame by frame with setLatLng, so react-leaflet never jumps it behind our back.
+function AnimatedMarker({ position, ...props }) {
+  const markerRef = useRef(null)
+  const [first] = useState(position)
+  const shown = useRef(position)
+  const [lat, lng] = position
+
+  useEffect(() => {
+    const [fromLat, fromLng] = shown.current
+    if (fromLat === lat && fromLng === lng) return undefined
+    const marker = markerRef.current
+    if (!marker || reducedMotion()) {
+      marker?.setLatLng([lat, lng])
+      shown.current = [lat, lng]
+      return undefined
+    }
+    const DURATION = 900
+    const start = performance.now()
+    let frame
+    const step = (time) => {
+      const k = Math.min(1, (time - start) / DURATION)
+      const eased = 1 - (1 - k) ** 3
+      const next = [fromLat + (lat - fromLat) * eased, fromLng + (lng - fromLng) * eased]
+      marker.setLatLng(next)
+      shown.current = next
+      if (k < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [lat, lng])
+
+  return <Marker ref={markerRef} position={first} {...props} />
 }
 
 function FlyTo({ target }) {
@@ -177,7 +216,7 @@ export default function RouteMap({
           })}
 
         {buses.map(({ route, bus, shift }) => (
-          <Marker
+          <AnimatedMarker
             key={bus.id}
             position={[bus.status.nearStop.lat, bus.status.nearStop.lng]}
             icon={busIcon({
@@ -185,8 +224,10 @@ export default function RouteMap({
               level: bus.status.level,
               direction: bus.direction,
               outdated: bus.status.outdated,
+              fresh: !bus.status.outdated && minutesSince(bus.status.updatedAt) <= 10,
               shift,
             })}
+            opacity={activeRouteId && route.id !== activeRouteId ? 0.35 : 1}
             zIndexOffset={bus.status.outdated ? 0 : 500}
             keyboard={false}
           >
@@ -205,7 +246,7 @@ export default function RouteMap({
                 </div>
               </div>
             </Popup>
-          </Marker>
+          </AnimatedMarker>
         ))}
 
         {userPos && <Marker position={[userPos.lat, userPos.lng]} icon={userIcon} keyboard={false} />}

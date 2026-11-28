@@ -24,16 +24,28 @@ function BusTile({ bus }) {
  * Route card on the passenger home and saved screens.
  * Three looks, like the mockup: several fresh buses (tiles), one bus (compact row),
  * or no recent update (dashed "Outdated").
+ *
+ * index:   position in the list, used to stagger the entrance animation
+ * onHover: called with the route id on hover/focus and with null on leave,
+ *          so the map can highlight this route
  */
-export function RouteCard({ route, buses, bestPick = false, primary = false }) {
+export function RouteCard({ route, buses, bestPick = false, primary = false, index = 0, onHover }) {
   const fresh = buses.filter(isFresh)
   const to = `/routes/${route.id}`
+  const motion = {
+    style: { '--i': index },
+    onMouseEnter: onHover ? () => onHover(route.id) : undefined,
+    onMouseLeave: onHover ? () => onHover(null) : undefined,
+    onFocus: onHover ? () => onHover(route.id) : undefined,
+    onBlur: onHover ? () => onHover(null) : undefined,
+  }
 
   if (fresh.length === 0) {
     return (
       <Link
         to={to}
-        className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-3"
+        {...motion}
+        className="rise lift flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-3"
       >
         <RouteBadge code={route.code} tone="stale" />
         <div className="min-w-0 flex-1">
@@ -48,7 +60,11 @@ export function RouteCard({ route, buses, bestPick = false, primary = false }) {
   if (fresh.length === 1) {
     const bus = fresh[0]
     return (
-      <Link to={to} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+      <Link
+        to={to}
+        {...motion}
+        className="rise lift flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
+      >
         <RouteBadge code={route.code} tone={primary ? 'brand' : 'muted'} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-base font-bold">{routeTitle(route)}</div>
@@ -66,7 +82,11 @@ export function RouteCard({ route, buses, bestPick = false, primary = false }) {
   }
 
   return (
-    <Link to={to} className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3">
+    <Link
+      to={to}
+      {...motion}
+      className="rise lift flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3"
+    >
       <div className="flex items-center gap-3">
         <RouteBadge code={route.code} tone={primary ? 'brand' : 'muted'} />
         <div className="min-w-0 flex-1">
@@ -94,10 +114,13 @@ function BestPick() {
 }
 
 // Larger bus row on the route screen.
-export function BusRow({ bus }) {
+export function BusRow({ bus, index = 0 }) {
   const status = bus.status
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-3">
+    <div
+      style={{ '--i': index }}
+      className="rise flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-3"
+    >
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
         <Icon name="bus" size={22} />
       </div>

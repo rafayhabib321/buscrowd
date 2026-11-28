@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
 import { RouteCard } from '../components/RouteCards.jsx'
-import { EmptyState, ErrorState, Loading } from '../components/States.jsx'
+import { CardSkeletons, EmptyState, ErrorState } from '../components/States.jsx'
 import { useNetwork } from '../hooks/useNetwork.js'
 import { useSavedRoutes } from '../hooks/useSavedRoutes.js'
 
@@ -19,7 +19,7 @@ export default function Saved() {
           <p className="mt-1 text-sm text-slate-600">Kept on this device. No account needed.</p>
         </header>
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4">
-          {loading && <Loading label="Loading saved routes…" />}
+          {loading && <CardSkeletons count={2} />}
           {!loading && error && <ErrorState error={error} onRetry={reload} />}
           {!loading && !error && routes.length === 0 && (
             <EmptyState icon="bookmark" title="No saved routes yet">
@@ -31,7 +31,9 @@ export default function Saved() {
           )}
           {!loading &&
             !error &&
-            routes.map((route) => <RouteCard key={route.id} route={route} buses={route.buses} primary />)}
+            routes.map((route, i) => (
+              <RouteCard key={route.id} route={route} buses={route.buses} primary index={i} />
+            ))}
         </div>
       </div>
       <BottomNav />

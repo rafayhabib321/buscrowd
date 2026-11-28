@@ -4,7 +4,7 @@ import { api } from '../api/index.js'
 import BottomNav from '../components/BottomNav.jsx'
 import Icon from '../components/Icon.jsx'
 import { RouteBadge } from '../components/Chips.jsx'
-import { EmptyState, ErrorState, Loading } from '../components/States.jsx'
+import { CardSkeletons, EmptyState, ErrorState } from '../components/States.jsx'
 import { useAsync } from '../hooks/useAsync.js'
 
 // All routes. Searching here asks the server (GET /api/routes?q=), by route code or stop name.
@@ -49,7 +49,7 @@ export default function Routes() {
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4">
-          {loading && <Loading label="Loading routes…" />}
+          {loading && <CardSkeletons count={5} />}
           {!loading && error && <ErrorState error={error} onRetry={reload} />}
           {!loading && !error && routes.length === 0 && (
             <EmptyState title={q ? `No routes match “${q}”` : 'No routes yet'}>
@@ -58,11 +58,12 @@ export default function Routes() {
           )}
           {!loading &&
             !error &&
-            routes.map((r) => (
+            routes.map((r, i) => (
               <Link
                 key={r.id}
                 to={`/routes/${r.id}`}
-                className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
+                style={{ '--i': i }}
+                className="rise lift flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
               >
                 <RouteBadge code={r.code} />
                 <div className="min-w-0 flex-1">

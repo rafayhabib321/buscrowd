@@ -112,7 +112,7 @@ export default function Dashboard() {
                     <label
                       key={key}
                       className={`relative flex min-h-[92px] cursor-pointer flex-col gap-1.5 rounded-2xl p-3 text-left has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-blue-300 ${
-                        on ? 'border-2 border-blue-700 bg-blue-50' : 'border border-slate-300 bg-white'
+                        on ? 'pop border-2 border-blue-700 bg-blue-50' : 'border border-slate-300 bg-white'
                       }`}
                     >
                       <input
@@ -132,7 +132,7 @@ export default function Dashboard() {
                       {on && (
                         <span
                           aria-hidden="true"
-                          className="absolute right-2.5 top-2.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-blue-700 text-white"
+                          className="check-in absolute right-2.5 top-2.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-blue-700 text-white"
                         >
                           <Icon name="check" size={14} stroke={3} />
                         </span>

@@ -14,6 +14,24 @@ export function Loading({ label = 'Loading…' }) {
   )
 }
 
+// Grey placeholder cards shown while a list loads (feels faster than a spinner).
+export function CardSkeletons({ count = 3 }) {
+  return (
+    <div role="status" aria-label="Loading" className="flex flex-col gap-2.5">
+      <span className="sr-only">Loading…</span>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+          <div className="shimmer h-[42px] w-[42px] shrink-0 rounded-xl" />
+          <div className="flex-1 space-y-2">
+            <div className="shimmer h-4 w-2/3 rounded" />
+            <div className="shimmer h-3 w-1/2 rounded" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function ErrorState({ error, onRetry }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 px-4 py-8 text-center">

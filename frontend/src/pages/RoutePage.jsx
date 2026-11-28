@@ -6,7 +6,7 @@ import { RouteBadge } from '../components/Chips.jsx'
 import RouteMap from '../components/RouteMap.jsx'
 import { ApproximateNote, Attribution, ZoomButtons } from '../components/MapControls.jsx'
 import { BusRow } from '../components/RouteCards.jsx'
-import { EmptyState, ErrorState, Loading } from '../components/States.jsx'
+import { CardSkeletons, EmptyState, ErrorState } from '../components/States.jsx'
 import { POLL_MS } from '../hooks/useNetwork.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { useSavedRoutes } from '../hooks/useSavedRoutes.js'
@@ -138,7 +138,7 @@ export default function RoutePage() {
       >
         <div aria-hidden="true" className="mx-auto h-[5px] w-10 shrink-0 rounded-full bg-slate-300" />
 
-        {loading && <Loading label="Loading route…" />}
+        {loading && <CardSkeletons count={3} />}
         {!loading && error && <ErrorState error={error} onRetry={reload} />}
 
         {route && (
@@ -154,7 +154,7 @@ export default function RoutePage() {
                   An admin has not assigned any buses to it.
                 </EmptyState>
               ) : (
-                buses.map((bus) => <BusRow key={bus.id} bus={bus} />)
+                buses.map((bus, i) => <BusRow key={bus.id} bus={bus} index={i} />)
               )}
               <Link to="/search" className="self-start text-sm font-semibold text-blue-700">
                 Looking for another route? Find a route

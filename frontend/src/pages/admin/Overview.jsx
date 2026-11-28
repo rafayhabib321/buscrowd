@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, USE_MOCKS } from '../../api/index.js'
 import { errorMessage } from '../../api/errors.js'
+import CountUp from '../../components/CountUp.jsx'
 import { CrowdPill } from '../../components/CrowdBars.jsx'
 import { FormError } from '../../components/Form.jsx'
 import RouteMap from '../../components/RouteMap.jsx'
 import { Attribution, ZoomButtons } from '../../components/MapControls.jsx'
 import { EmptyState, ErrorState, Loading } from '../../components/States.jsx'
+import Toast from '../../components/Toast.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { useNetwork } from '../../hooks/useNetwork.js'
 import { timeAgo } from '../../lib/clock.js'
@@ -26,12 +28,15 @@ function Stat({ label, value, accent }) {
   return (
     <div className={card}>
       <div className="text-[13px] font-semibold text-slate-600">{label}</div>
-      <div className={`mt-1.5 font-display text-[34px] font-bold ${accent ? 'text-blue-700' : ''}`}>{value}</div>
+      <div className={`mt-1.5 font-display text-[34px] font-bold ${accent ? 'text-blue-700' : ''}`}>
+        <CountUp value={value} />
+      </div>
     </div>
   )
 }
 
-function Approvals({ onChanged }) {
+function Approvals({ onChanged, notify }) {
+  const [leaving, setLeaving] = useState(null)
   const pending = useAsync(() => api.getConductors('pending'), [])
   const buses = useAsync(async () => {
     const { routes } = await api.getRoutes()
@@ -55,7 +60,12 @@ function Approvals({ onChanged }) {
     setBusyId(c.id)
     try {
       await api.patchConductor(c.id, { status, assignedBus: status === 'approved' ? wanted : undefined })
+      notify(status === 'approved' ? `${c.name} approved` : `${c.name} rejected`)
+      // Let the row slide away before it is removed from the list.
+      setLeaving(c.id)
+      await new Promise((resolve) => setTimeout(resolve, 320))
       await pending.reload()
+      setLeaving(null)
       onChanged()
     } catch (err) {
       setError(errorMessage(err))
@@ -92,7 +102,12 @@ function Approvals({ onChanged }) {
               {rows.map((c) => {
                 const guess = allBuses.find((b) => b.code === c.requestedBus)?.id ?? ''
                 return (
-                  <tr key={c.id} className="border-t border-slate-200">
+                  <tr
+                    key={c.id}
+                    className={`border-t border-slate-200 transition-all duration-300 ${
+                      leaving === c.id ? 'translate-x-8 opacity-0' : ''
+                    }`}
+                  >
                     <td className="py-3 pr-2">
                       <div className="font-semibold">{c.name}</div>
                       <div className="text-xs text-slate-600">{c.email}</div>
@@ -176,6 +191,13 @@ export default function Overview() {
   const [search, setSearch] = useState('')
   const [deleting, setDeleting] = useState(null)
   const [tableError, setTableError] = useState('')
+  const [toast, setToast] = useState(null)
+
+  useEffect(() => {
+    if (!toast) return undefined
+    const timer = setTimeout(() => setToast(null), 3500)
+    return () => clearTimeout(timer)
+  }, [toast])
 
   const routes = network.data ?? []
   const shown = routes.filter((r) => `${r.code} ${r.origin} ${r.destination}`.toLowerCase().includes(search.trim().toLowerCase()))
@@ -219,7 +241,7 @@ export default function Overview() {
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        <Approvals onChanged={() => stats.reload()} />
+        <Approvals onChanged={() => stats.reload()} notify={(message) => setToast({ id: Date.now(), message })} />
         <Flagged flagged={flagged} />
       </div>
 
@@ -290,6 +312,7 @@ export default function Overview() {
         </div>
         {!network.loading && shown.length === 0 && <EmptyState title="No routes found">Try a different search, or add a route.</EmptyState>}
       </section>
+      <Toast toast={toast} />
     </div>
   )
 }

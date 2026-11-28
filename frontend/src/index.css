@@ -52,3 +52,236 @@ select {
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
 }
+
+/* ------------------------------------------------------------------ */
+/* Motion. Everything below is switched off by "reduce motion" at the end. */
+/* ------------------------------------------------------------------ */
+
+/* Smooth state changes on everything you can touch. */
+button,
+a,
+input,
+select {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+/* Press feedback: the thing shrinks a little under your finger. */
+button:not(:disabled):active,
+a:active {
+  transform: scale(0.97);
+}
+
+/* Hover only on devices that have a real pointer (not phones). */
+@media (hover: hover) {
+  button[class*="shadow-"]:not(:disabled):hover,
+  a[class*="shadow-"]:hover {
+    transform: translateY(-1px);
+  }
+  button[class*="shadow-"]:not(:disabled):active,
+  a[class*="shadow-"]:active {
+    transform: scale(0.97);
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    border-color: #cbd5e1;
+  }
+}
+.lift:active {
+  transform: scale(0.985);
+}
+
+/* Cards slide up one after another. `backwards` (not `both`) so hover still works afterwards. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* New screen: quick fade and settle. */
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-in {
+  animation: pageIn 0.22s ease-out backwards;
+}
+
+/* Loading placeholders. */
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+/* Crowd bars fill up from the bottom. */
+@keyframes barGrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: barGrow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Map pins: drop in, and pulse when the update is fresh. */
+@keyframes pinDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+.pin-drop {
+  animation: pinDrop 0.5s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.pin-ring {
+  position: absolute;
+  left: 22px;
+  top: 25px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  opacity: 0.5;
+  pointer-events: none;
+  animation: pulseRing 1.9s ease-out infinite;
+}
+.pin-ring-user {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  opacity: 0.4;
+  pointer-events: none;
+  animation: pulseRing 2s ease-out infinite;
+}
+
+/* Conductor: chosen level pops, checkmark draws itself. */
+@keyframes pop {
+  0% {
+    transform: scale(0.95);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 0.28s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+@keyframes checkIn {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.check-in {
+  animation: checkIn 0.25s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+@keyframes ringPop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.ring-pop {
+  animation: ringPop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+}
+@keyframes drawCheck {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: drawCheck 0.45s 0.3s ease-out forwards;
+}
+
+/* Admin toast. */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.toast-in {
+  animation: toastIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .pin-ring,
+  .pin-ring-user {
+    display: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
 import Icon from '../components/Icon.jsx'
@@ -6,7 +6,7 @@ import { LogoMark, Wordmark } from '../components/Logo.jsx'
 import RouteMap from '../components/RouteMap.jsx'
 import { Attribution, ZoomButtons } from '../components/MapControls.jsx'
 import { RouteCard } from '../components/RouteCards.jsx'
-import { EmptyState, ErrorState, Loading } from '../components/States.jsx'
+import { CardSkeletons, EmptyState, ErrorState } from '../components/States.jsx'
 import { USE_MOCKS } from '../api/index.js'
 import { useNetwork } from '../hooks/useNetwork.js'
 import { LEVELS } from '../lib/crowd.js'
@@ -28,6 +28,13 @@ const LEGEND = [
 const rankOf = (bus) => (bus ? LEVELS[bus.status.level].rank : 99)
 const floatingShadow = 'shadow-[0_4px_14px_rgba(15,23,42,0.14)]'
 
+// The routes panel can rest in three places: just the handle (peek), about half
+// the screen (half), or almost full height (full). Dragging snaps to the nearest one.
+const FULL_TOP = 256 // px from the top of the map area, just under the filters, legend and locate button
+const PEEK_VISIBLE = 150 // px of the panel still showing in "peek"
+const SNAPS = ['peek', 'half', 'full']
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
+
 export default function Home() {
   const { data, error, loading, reload } = useNetwork()
   const [query, setQuery] = useState('')
@@ -36,6 +43,77 @@ export default function Home() {
   const [userPos, setUserPos] = useState(null)
   const [flyTarget, setFlyTarget] = useState(null)
   const [message, setMessage] = useState('')
+  const [hoverId, setHoverId] = useState(null)
+
+  // --- draggable panel ---
+  const area = useRef(null)
+  const dragRef = useRef(null)
+  const [areaHeight, setAreaHeight] = useState(() =>
+    Math.max(520, (typeof window === 'undefined' ? 800 : window.innerHeight) - 76),
+  )
+  const [snap, setSnap] = useState('half')
+  const [dragTop, setDragTop] = useState(null) // panel top in px while a finger/mouse is dragging
+
+  useEffect(() => {
+    const el = area.current
+    if (!el) return undefined
+    const observer = new ResizeObserver(() => setAreaHeight(el.clientHeight))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const tops = useMemo(
+    () => ({ full: Math.min(FULL_TOP, areaHeight * 0.42), half: areaHeight * 0.54, peek: areaHeight - PEEK_VISIBLE }),
+    [areaHeight],
+  )
+  const panelTop = dragTop ?? tops[snap]
+
+  function onHandleDown(e) {
+    dragRef.current = {
+      startY: e.clientY,
+      startTop: tops[snap],
+      top: tops[snap],
+      lastY: e.clientY,
+      lastT: performance.now(),
+      velocity: 0,
+      moved: false,
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDragTop(tops[snap])
+  }
+
+  function onHandleMove(e) {
+    const d = dragRef.current
+    if (!d) return
+    const dy = e.clientY - d.startY
+    if (Math.abs(dy) > 4) d.moved = true
+    const t = performance.now()
+    d.velocity = (e.clientY - d.lastY) / Math.max(1, t - d.lastT)
+    d.lastY = e.clientY
+    d.lastT = t
+    d.top = clamp(d.startTop + dy, tops.full, tops.peek)
+    setDragTop(d.top)
+  }
+
+  function onHandleUp(e, cancelled = false) {
+    const d = dragRef.current
+    dragRef.current = null
+    if (!d) return
+    e.currentTarget.releasePointerCapture?.(e.pointerId)
+    if (!d.moved) {
+      if (!cancelled) setSnap((s) => (s === 'half' ? 'full' : 'half')) // a tap toggles
+    } else {
+      // Throwing the panel up or down carries it a bit further than where the finger stopped.
+      const projected = d.top + d.velocity * 160
+      setSnap(SNAPS.reduce((best, k) => (Math.abs(tops[k] - projected) < Math.abs(tops[best] - projected) ? k : best), 'half'))
+    }
+    setDragTop(null)
+  }
+
+  // Keyboard: Enter / Space on the handle button moves between half and full.
+  function onHandleClick(e) {
+    if (e.detail === 0) setSnap((s) => (s === 'half' ? 'full' : 'half'))
+  }
 
   useEffect(() => {
     if (!message) return undefined
@@ -85,15 +163,18 @@ export default function Home() {
     )
   }
 
+  const scrollable = snap === 'full' && dragTop === null
+
   return (
     <>
-      <div className="relative min-h-0 flex-1 bg-map">
-        <div className="absolute inset-x-0 top-0 h-[60%]">
+      <div ref={area} className="relative min-h-0 flex-1 overflow-hidden bg-map">
+        <div className="absolute inset-0">
           <RouteMap
             routes={routes}
-            fitKey={`${filter}|${query}|${data?.length ?? 0}`}
+            activeRouteId={hoverId}
+            fitKey={`${filter}|${query}|${data?.length ?? 0}|${hoverId ?? ''}`}
             paddingTopLeft={[40, 245]}
-            paddingBottomRight={[40, 85]}
+            paddingBottomRight={[40, Math.round(areaHeight - tops.half) + 16]}
             userPos={userPos}
             flyTarget={flyTarget}
             onReady={setMap}
@@ -198,29 +279,54 @@ export default function Home() {
         {message && (
           <div
             role="status"
-            className="absolute left-4 right-20 top-[calc(60%-96px)] z-[1000] rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white"
+            className="absolute left-4 right-20 top-[232px] z-[1000] rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white"
           >
             {message}
           </div>
         )}
 
-        <Attribution className="absolute right-2 top-[calc(54%-22px)] z-[1000]" />
-
-        {/* bottom sheet */}
+        {/* the routes panel: drag the handle up or down */}
         <section
           aria-label={userPos ? 'Routes near you' : 'All routes'}
-          className="absolute inset-x-0 bottom-0 top-[54%] z-[1000] flex flex-col gap-2.5 rounded-t-[28px] bg-white px-4 pt-2.5 shadow-[0_-10px_30px_rgba(15,23,42,0.16)]"
+          style={{
+            top: tops.full,
+            transform: `translateY(${panelTop - tops.full}px)`,
+            transition: dragTop === null ? 'transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+          }}
+          className="absolute inset-x-0 bottom-0 z-[1000] flex flex-col gap-2.5 rounded-t-[28px] bg-white px-4 shadow-[0_-10px_30px_rgba(15,23,42,0.16)]"
         >
-          <div aria-hidden="true" className="mx-auto h-[5px] w-10 rounded-full bg-slate-300" />
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-[19px] font-bold tracking-tight">
-              {userPos ? 'Routes near you' : 'All routes'}
-            </h2>
-            {USE_MOCKS && <span className="text-xs text-slate-600">Demo data</span>}
+          {/* OpenStreetMap credit travels with the panel so it is never hidden */}
+          <Attribution className="absolute -top-6 left-2" />
+
+          <div
+            onPointerDown={onHandleDown}
+            onPointerMove={onHandleMove}
+            onPointerUp={onHandleUp}
+            onPointerCancel={(e) => onHandleUp(e, true)}
+            style={{ touchAction: 'none' }}
+            className="cursor-grab select-none pt-2 active:cursor-grabbing"
+          >
+            <button
+              type="button"
+              onClick={onHandleClick}
+              aria-label={snap === 'full' ? 'Make the routes panel smaller' : 'Make the routes panel bigger'}
+              aria-expanded={snap === 'full'}
+              className="mx-auto flex h-5 w-20 items-center justify-center"
+            >
+              <span aria-hidden="true" className="h-[5px] w-10 rounded-full bg-slate-300" />
+            </button>
+            <div className="flex items-baseline justify-between pb-1 pt-1">
+              <h2 className="font-display text-[19px] font-bold tracking-tight">
+                {userPos ? 'Routes near you' : 'All routes'}
+              </h2>
+              {USE_MOCKS && <span className="text-xs text-slate-600">Demo data</span>}
+            </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-4">
-            {loading && <Loading label="Loading routes…" />}
+          <div
+            className={`flex min-h-0 flex-1 flex-col gap-2.5 pb-4 ${scrollable ? 'overflow-y-auto' : 'overflow-hidden'}`}
+          >
+            {loading && <CardSkeletons count={3} />}
             {!loading && error && <ErrorState error={error} onRetry={reload} />}
             {!loading && !error && routes.length === 0 && (
               <EmptyState
@@ -234,13 +340,15 @@ export default function Home() {
             )}
             {!loading &&
               !error &&
-              routes.map((route) => (
+              routes.map((route, i) => (
                 <RouteCard
                   key={route.id}
                   route={route}
                   buses={route.buses}
                   bestPick={route.id === bestPickId}
                   primary={route.id === bestPickId}
+                  index={i}
+                  onHover={setHoverId}
                 />
               ))}
           </div>

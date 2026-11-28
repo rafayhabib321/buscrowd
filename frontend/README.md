@@ -65,6 +65,20 @@ src/
   pages/       passenger screens, conductor/, admin/
 ```
 
+## Motion
+
+All animation is plain CSS plus a little React (no animation library). The styles live at the
+bottom of `src/index.css`; the map animation is in `src/components/RouteMap.jsx` (`AnimatedMarker`)
+and `src/lib/mapIcons.js`. Everything is switched off for people who set "reduce motion" in their
+system settings. None of it touches the API code.
+
+- Press and hover feedback on buttons and cards, cards slide in one after another, grey skeletons while loading.
+- Map pins drop in, pulse when updated in the last 10 minutes, and glide to the next stop when a bus moves.
+- Hovering a route card on the home screen highlights that route on the map.
+- The routes panel on the home screen can be dragged between three heights (or tapped / Enter on the handle).
+- Conductor level cards pop, the "published" check draws itself, the undo button has a countdown ring.
+- Admin: stat numbers count up, approving a conductor slides the row away with a toast.
+
 ## Notes
 
 - Map tiles come from OpenStreetMap (free, no key). Positions are approximate: a bus sits on the stop its conductor picked.

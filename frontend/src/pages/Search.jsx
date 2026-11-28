@@ -4,7 +4,7 @@ import { api, USE_MOCKS } from '../api/index.js'
 import Icon from '../components/Icon.jsx'
 import { RouteBadge } from '../components/Chips.jsx'
 import { CrowdLabel } from '../components/CrowdBars.jsx'
-import { EmptyState, ErrorState, Loading } from '../components/States.jsx'
+import { CardSkeletons, EmptyState, ErrorState } from '../components/States.jsx'
 import { useAsync } from '../hooks/useAsync.js'
 import { minutesSince, timeAgo } from '../lib/clock.js'
 import { LEVELS } from '../lib/crowd.js'
@@ -20,7 +20,7 @@ const bestRank = (result) => {
   return fresh.length ? Math.min(...fresh.map((b) => LEVELS[b.level].rank)) : 99
 }
 
-function ResultCard({ result, bestPick, from, to }) {
+function ResultCard({ result, bestPick, from, to, index = 0 }) {
   const fresh = result.buses.filter(isFresh)
   const { route } = result
 
@@ -28,7 +28,8 @@ function ResultCard({ result, bestPick, from, to }) {
     return (
       <Link
         to={`/routes/${route.id}`}
-        className="flex items-center gap-3 rounded-[18px] border border-dashed border-slate-300 bg-white p-3"
+        style={{ '--i': index }}
+        className="rise lift flex items-center gap-3 rounded-[18px] border border-dashed border-slate-300 bg-white p-3"
       >
         <RouteBadge code={route.code} tone="stale" />
         <div className="min-w-0 flex-1">
@@ -41,7 +42,10 @@ function ResultCard({ result, bestPick, from, to }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-[18px] border border-slate-200 bg-white p-3">
+    <div
+      style={{ '--i': index }}
+      className="rise flex flex-col gap-2 rounded-[18px] border border-slate-200 bg-white p-3"
+    >
       <div className="flex items-center gap-3">
         <RouteBadge code={route.code} tone={bestPick ? 'brand' : 'muted'} />
         <div className="min-w-0 flex-1">
@@ -216,7 +220,7 @@ export default function Search() {
             </EmptyState>
           )}
 
-          {query && search.loading && <Loading label="Finding routes…" />}
+          {query && search.loading && <CardSkeletons count={2} />}
           {query && !search.loading && search.error && <ErrorState error={search.error} onRetry={search.reload} />}
 
           {query && !search.loading && !search.error && (
@@ -234,9 +238,10 @@ export default function Search() {
                     : 'Check the stop names, or look for a route by number on the Routes tab.'}
                 </EmptyState>
               ) : (
-                results.map((r) => (
+                results.map((r, i) => (
                   <ResultCard
                     key={r.route.id}
+                    index={i}
                     result={r}
                     bestPick={r.route.id === bestPickId}
                     from={query.from}

@@ -11,7 +11,9 @@ export function CrowdBars({ level, height = 15, width = 4, color }) {
       {BAR_SCALE.map((scale, i) => (
         <span
           key={i}
+          className="bar-grow"
           style={{
+            animationDelay: `${i * 60}ms`,
             width,
             height: Math.round(height * scale),
             borderRadius: 1,

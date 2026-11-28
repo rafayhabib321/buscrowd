@@ -7,7 +7,10 @@ import { CrowdLabel } from '../../components/CrowdBars.jsx'
 import { FormError } from '../../components/Form.jsx'
 import Icon from '../../components/Icon.jsx'
 import RouteStrip from '../../components/RouteStrip.jsx'
+import { now } from '../../lib/clock.js'
 import { LEVELS } from '../../lib/crowd.js'
+
+const RING = 2 * Math.PI * 10 // circumference of the undo countdown ring
 
 const TONES = {
   empty: 'bg-green-50',
@@ -22,7 +25,7 @@ export default function Sent() {
   const navigate = useNavigate()
   const update = state?.update
   const [secondsLeft, setSecondsLeft] = useState(() =>
-    update ? Math.max(0, Math.ceil((Date.parse(update.undoUntil) - Date.now()) / 1000)) : 0,
+    update ? Math.max(0, Math.ceil((Date.parse(update.undoUntil) - now()) / 1000)) : 0,
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -30,7 +33,7 @@ export default function Sent() {
   useEffect(() => {
     if (!update) return undefined
     const timer = setInterval(() => {
-      setSecondsLeft(Math.max(0, Math.ceil((Date.parse(update.undoUntil) - Date.now()) / 1000)))
+      setSecondsLeft(Math.max(0, Math.ceil((Date.parse(update.undoUntil) - now()) / 1000)))
     }, 500)
     return () => clearInterval(timer)
   }, [update])
@@ -59,9 +62,21 @@ export default function Sent() {
     <>
       <ConductorHeader />
       <div className="flex flex-col items-center gap-3 px-5 pt-8 text-center">
-        <div className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-green-100">
-          <div className="flex h-[60px] w-[60px] items-center justify-center rounded-full bg-green-700 text-white">
-            <Icon name="check" size={32} stroke={2.6} />
+        <div className="ring-pop flex h-[88px] w-[88px] items-center justify-center rounded-full bg-green-100">
+          <div className="ring-pop flex h-[60px] w-[60px] items-center justify-center rounded-full bg-green-700 text-white [animation-delay:0.1s]">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path className="draw-check" d="M5 12l5 5 9-10" />
+            </svg>
           </div>
         </div>
         <h1 role="status" className="font-display text-[28px] font-bold tracking-tight">
@@ -105,8 +120,23 @@ export default function Sent() {
             type="button"
             onClick={undo}
             disabled={busy}
-            className="h-12 rounded-[14px] border border-slate-300 bg-white text-[15px] font-semibold disabled:opacity-60"
+            className="flex h-12 items-center justify-center gap-2.5 rounded-[14px] border border-slate-300 bg-white text-[15px] font-semibold disabled:opacity-60"
           >
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="-rotate-90">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="#E2E8F0" strokeWidth="3" />
+              <circle
+                cx="12"
+                cy="12"
+                r="10"
+                fill="none"
+                stroke="#1D4ED8"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={RING}
+                strokeDashoffset={RING * (1 - secondsLeft / 60)}
+                style={{ transition: 'stroke-dashoffset 0.5s linear' }}
+              />
+            </svg>
             Undo, I tapped the wrong level ({secondsLeft}s)
           </button>
         ) : (

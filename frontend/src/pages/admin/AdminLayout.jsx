@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Icon from '../../components/Icon.jsx'
 import { LogoMark } from '../../components/Logo.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -17,6 +17,7 @@ const ANCHORS = [
 export default function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const item = 'flex h-11 items-center rounded-[10px] px-3 text-sm'
 
   return (
@@ -61,7 +62,9 @@ export default function AdminLayout() {
         </button>
       </aside>
       <main className="min-w-0 flex-1 basis-[560px] p-5 md:p-8">
-        <Outlet />
+        <div key={pathname} className="page-in">
+          <Outlet />
+        </div>
       </main>
     </div>
   )
