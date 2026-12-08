@@ -7,11 +7,14 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const stopRoutes = require("./routes/stopRoutes");
 const updateRoutes = require("./routes/updateRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/admin", adminRoutes);
+
 
 // Stop routes
 app.use("/api/stops", stopRoutes);
