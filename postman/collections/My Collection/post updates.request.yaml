@@ -23,4 +23,5 @@ scripts:
         pm.collectionVariables.set("last_update_id", pm.response.json().id);
       }
     language: text/javascript
+examples: .resources/post updates.resources/examples
 order: 3000
