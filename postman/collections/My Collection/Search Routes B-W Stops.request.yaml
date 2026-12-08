@@ -1,0 +1,15 @@
+$kind: http-request
+name: Search Routes B/W Stops
+description: ""
+url: http://localhost:5000/api/routes/search?from=Saddar&to=Malir
+method: GET
+queryParams:
+  - key: from
+    value: Saddar
+    disabled: false
+    description: ""
+  - key: to
+    value: Malir
+    disabled: false
+    description: ""
+order: 18000

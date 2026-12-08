@@ -1,10 +1,20 @@
 const express = require("express");
-const router = express.Router();
-const { postUpdate, myUpdates, undoUpdate } = require("../controllers/updateController");
-const { protect, requireRole } = require("../middleware/authMiddleware");
 
-// Every route here needs: logged in AND role = conductor
-router.use(protect, requireRole("conductor"));
+const {
+  postUpdate,
+  myUpdates,
+  undoUpdate
+} = require("../controllers/updateController");
+
+const {
+  protect,
+  authorizeRoles
+} = require("../middleware/authMiddleware");
+
+const router = express.Router();
+
+// All routes require an authenticated conductor
+router.use(protect, authorizeRoles("conductor"));
 
 router.post("/", postUpdate);
 router.get("/mine", myUpdates);
