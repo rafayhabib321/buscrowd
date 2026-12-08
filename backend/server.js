@@ -4,14 +4,18 @@ const cors = require("cors");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
+const updateRoutes = require("./routes/updateRoutes");
 
 const app = express();
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Health check
+// Authentication routes
+app.use("/api/auth", authRoutes);
+app.use("/api/updates", updateRoutes);
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -19,7 +23,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Connect database before starting server
 const startServer = async () => {
   await connectDB();
 
