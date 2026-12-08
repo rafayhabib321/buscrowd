@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://localhost:5000/api/updates/mine
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0ev7}}"
+order: 7000

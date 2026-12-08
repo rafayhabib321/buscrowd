@@ -1,7 +1,24 @@
 
-const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const Bus = require("../models/Bus");
+
+// Consistent error response for the frontend
+const sendError = (res, status, code, message, fields) =>
+  res.status(status).json({
+    error: { code, message, fields }
+  });
+
+// Return public user information (never the password)
+const publicUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  status: user.status,
+  assignedBus: user.assignedBus
+});
 
 // Generate JWT token
 const generateToken = (user) => {
@@ -11,97 +28,110 @@ const generateToken = (user) => {
       role: user.role
     },
     process.env.JWT_SECRET,
-    {
-      expiresIn: "7d"
-    }
+    { expiresIn: "7d" }
   );
 };
 
-// Conductor registration
-const registerConductor = async (req, res) => {
+// POST /api/auth/register
+const register = async (req, res) => {
   try {
-    const { name, email, password, requestedBus } = req.body;
+    const { name, email, password, busCode } = req.body;
 
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        error: {
-          code: "MISSING_FIELDS",
-          message: "Name, email and password are required."
-        }
-      });
+    const fields = {};
+
+    if (!name || !name.trim()) {
+      fields.name = "Enter your name.";
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({
-        error: {
-          code: "WEAK_PASSWORD",
-          message: "Password must be at least 6 characters."
-        }
-      });
+    if (!email || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      fields.email = "Enter a valid email.";
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const existingUser = await User.findOne({
-      email: normalizedEmail
-    });
-
-    if (existingUser) {
-      return res.status(409).json({
-        error: {
-          code: "EMAIL_EXISTS",
-          message: "An account with this email already exists."
-        }
-      });
+    if (!password || password.length < 6) {
+      fields.password = "Password must be at least 6 characters.";
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    if (Object.keys(fields).length) {
+      return sendError(
+        res,
+        400,
+        "VALIDATION_ERROR",
+        "Check the highlighted fields.",
+        fields
+      );
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (await User.findOne({ email: cleanEmail })) {
+      return sendError(
+        res,
+        409,
+        "EMAIL_EXISTS",
+        "An account with this email already exists."
+      );
+    }
+
+    // Convert bus code into MongoDB Bus ID
+    let requestedBus = null;
+
+    if (busCode && busCode.trim()) {
+      const bus = await Bus.findOne({
+        code: busCode.trim().toUpperCase()
+      });
+
+      if (!bus) {
+        return sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "Invalid bus code.",
+          { busCode: "That bus code does not exist." }
+        );
+      }
+
+      requestedBus = bus._id;
+    }
 
     const user = await User.create({
       name: name.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
+      email: cleanEmail,
+      password: await bcrypt.hash(password, 10),
       role: "conductor",
       status: "pending",
-      requestedBus: requestedBus || null
+      requestedBus
     });
 
     return res.status(201).json({
       success: true,
       message: "Registration successful. Your account is awaiting admin approval.",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status
-      }
+      user: publicUser(user)
     });
 
   } catch (error) {
     console.error("Registration error:", error.message);
 
-    return res.status(500).json({
-      error: {
-        code: "SERVER_ERROR",
-        message: "Unable to register conductor."
-      }
-    });
+    return sendError(
+      res,
+      500,
+      "SERVER_ERROR",
+      "Unable to register conductor."
+    );
   }
 };
 
-// Login for admin and approved conductors
-const loginUser = async (req, res) => {
+// POST /api/auth/login
+const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({
-        error: {
-          code: "MISSING_FIELDS",
-          message: "Email and password are required."
-        }
-      });
+      return sendError(
+        res,
+        400,
+        "VALIDATION_ERROR",
+        "Enter your email and password."
+      );
     }
 
     const user = await User.findOne({
@@ -109,30 +139,39 @@ const loginUser = async (req, res) => {
     });
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).json({
-        error: {
-          code: "INVALID_CREDENTIALS",
-          message: "Incorrect email or password."
-        }
-      });
+      return sendError(
+        res,
+        401,
+        "UNAUTHORIZED",
+        "Incorrect email or password."
+      );
     }
 
     if (user.status === "pending") {
-      return res.status(403).json({
-        error: {
-          code: "ACCOUNT_PENDING",
-          message: "Your account is awaiting admin approval."
-        }
-      });
+      return sendError(
+        res,
+        403,
+        "ACCOUNT_PENDING",
+        "Your account is awaiting admin approval."
+      );
     }
 
     if (user.status === "disabled") {
-      return res.status(403).json({
-        error: {
-          code: "ACCOUNT_DISABLED",
-          message: "Your account has been disabled."
-        }
-      });
+      return sendError(
+        res,
+        403,
+        "ACCOUNT_DISABLED",
+        "This account has been disabled."
+      );
+    }
+
+    if (user.status !== "approved") {
+      return sendError(
+        res,
+        403,
+        "FORBIDDEN",
+        "This account is not active."
+      );
     }
 
     const token = generateToken(user);
@@ -141,29 +180,30 @@ const loginUser = async (req, res) => {
       success: true,
       message: "Login successful.",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        assignedBus: user.assignedBus
-      }
+      user: publicUser(user)
     });
 
   } catch (error) {
     console.error("Login error:", error.message);
 
-    return res.status(500).json({
-      error: {
-        code: "SERVER_ERROR",
-        message: "Unable to log in."
-      }
-    });
+    return sendError(
+      res,
+      500,
+      "SERVER_ERROR",
+      "Unable to log in."
+    );
   }
 };
 
+// GET /api/auth/me
+const me = async (req, res) => {
+  return res.status(200).json({
+    user: publicUser(req.user)
+  });
+};
+
 module.exports = {
-  registerConductor,
-  loginUser
+  register,
+  login,
+  me
 };

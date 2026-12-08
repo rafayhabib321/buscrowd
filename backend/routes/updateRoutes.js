@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 const {
@@ -14,13 +13,11 @@ const {
 
 const router = express.Router();
 
-// Submit crowd update
-router.post("/", protect, authorizeRoles("conductor"), postUpdate);
+// All routes require an authenticated conductor
+router.use(protect, authorizeRoles("conductor"));
 
-// View own update history
-router.get("/mine", protect, authorizeRoles("conductor"), myUpdates);
-
-// Undo crowd update
-router.delete("/:id", protect, authorizeRoles("conductor"), undoUpdate);
+router.post("/", postUpdate);
+router.get("/mine", myUpdates);
+router.delete("/:id", undoUpdate);
 
 module.exports = router;

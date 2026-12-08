@@ -1,0 +1,8 @@
+$kind: http-request
+name: http://localhost:5000/api/updates
+url: http://localhost:5000/api/updates
+method: POST
+body:
+  type: json
+  content: '"level": "crowded"'
+order: 13000

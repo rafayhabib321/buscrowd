@@ -1,61 +1,66 @@
 
+const mongoose = require("mongoose");
 const Update = require("../models/Update");
-const Bus = require("../models/Bus");
 const Stop = require("../models/Stop");
 
-// Submit a crowd update
+const UNDO_WINDOW_SEC = 60;
+const LEVELS = ["empty", "half", "full", "overloaded"];
+
+const sendError = (res, status, code, message, fields) =>
+  res.status(status).json({
+    error: { code, message, fields }
+  });
+
+// POST /api/updates
 const postUpdate = async (req, res) => {
   try {
     const { bus, level, nearStop } = req.body;
 
     const fields = {};
 
-    if (!["empty", "half", "full", "overloaded"].includes(level)) {
+    if (!LEVELS.includes(level)) {
       fields.level = "Pick a crowd level.";
     }
 
-    if (!nearStop) {
+    if (!nearStop || !mongoose.isValidObjectId(nearStop)) {
       fields.nearStop = "Pick the stop the bus is near.";
     }
 
+    if (!bus || !mongoose.isValidObjectId(bus)) {
+      fields.bus = "Invalid bus.";
+    }
+
     if (Object.keys(fields).length) {
-      return res.status(400).json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Check the highlighted fields.",
-          fields
-        }
-      });
+      return sendError(
+        res, 400, "VALIDATION_ERROR",
+        "Check the highlighted fields.", fields
+      );
     }
 
-    if (!req.user.assignedBus ||
-        req.user.assignedBus.toString() !== bus) {
-      return res.status(403).json({
-        error: {
-          code: "FORBIDDEN",
-          message: "You can only update your assigned bus."
-        }
-      });
+    // Only update the conductor's assigned bus
+    if (
+      !req.user.assignedBus ||
+      String(req.user.assignedBus) !== String(bus)
+    ) {
+      return sendError(
+        res, 403, "FORBIDDEN",
+        "You can only update your assigned bus."
+      );
     }
 
-    const [busExists, stop] = await Promise.all([
-      Bus.findById(bus),
-      Stop.findById(nearStop)
-    ]);
+    const stop = await Stop.findById(nearStop);
 
-    if (!busExists || !stop) {
-      return res.status(400).json({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid bus or stop."
-        }
-      });
+    if (!stop) {
+      return sendError(
+        res, 400, "VALIDATION_ERROR",
+        "Invalid stop."
+      );
     }
 
     const update = await Update.create({
-      bus,
+      bus: req.user.assignedBus,
       level,
-      nearStop,
+      nearStop: stop._id,
       conductor: req.user._id
     });
 
@@ -69,23 +74,21 @@ const postUpdate = async (req, res) => {
       },
       createdAt: update.createdAt,
       undoUntil: new Date(
-        update.createdAt.getTime() + 60 * 1000
+        update.createdAt.getTime() + UNDO_WINDOW_SEC * 1000
       ).toISOString()
     });
 
   } catch (error) {
     console.error("Post update error:", error.message);
 
-    return res.status(500).json({
-      error: {
-        code: "SERVER_ERROR",
-        message: "Unable to submit crowd update."
-      }
-    });
+    return sendError(
+      res, 500, "SERVER_ERROR",
+      "Unable to submit crowd update."
+    );
   }
 };
 
-// Get logged-in conductor's update history
+// GET /api/updates/mine
 const myUpdates = async (req, res) => {
   try {
     const limit = Math.min(
@@ -114,48 +117,52 @@ const myUpdates = async (req, res) => {
   } catch (error) {
     console.error("My updates error:", error.message);
 
-    return res.status(500).json({
-      error: {
-        code: "SERVER_ERROR",
-        message: "Unable to fetch update history."
-      }
-    });
+    return sendError(
+      res, 500, "SERVER_ERROR",
+      "Unable to fetch update history."
+    );
   }
 };
 
-// Undo a crowd update within 60 seconds
+// DELETE /api/updates/:id
 const undoUpdate = async (req, res) => {
   try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return sendError(
+        res, 404, "NOT_FOUND",
+        "That update does not exist."
+      );
+    }
+
     const update = await Update.findOne({
-      _id: req.params.id,
+      _id: id,
       conductor: req.user._id
     });
 
     if (!update) {
-      return res.status(404).json({
-        error: {
-          code: "NOT_FOUND",
-          message: "That update does not exist."
-        }
-      });
-    }
-
-    if (Date.now() - update.createdAt.getTime() > 60 * 1000) {
-      return res.status(410).json({
-        error: {
-          code: "UNDO_EXPIRED",
-          message: "Undo is only possible within 60 seconds."
-        }
-      });
+      return sendError(
+        res, 404, "NOT_FOUND",
+        "That update does not exist."
+      );
     }
 
     if (update.undone) {
-      return res.status(410).json({
-        error: {
-          code: "UNDO_EXPIRED",
-          message: "This update has already been undone."
-        }
-      });
+      return sendError(
+        res, 410, "UNDO_EXPIRED",
+        "This update has already been undone."
+      );
+    }
+
+    const ageSeconds =
+      (Date.now() - update.createdAt.getTime()) / 1000;
+
+    if (ageSeconds > UNDO_WINDOW_SEC) {
+      return sendError(
+        res, 410, "UNDO_EXPIRED",
+        "Undo is only possible within 60 seconds."
+      );
     }
 
     update.undone = true;
@@ -166,12 +173,10 @@ const undoUpdate = async (req, res) => {
   } catch (error) {
     console.error("Undo update error:", error.message);
 
-    return res.status(500).json({
-      error: {
-        code: "SERVER_ERROR",
-        message: "Unable to undo update."
-      }
-    });
+    return sendError(
+      res, 500, "SERVER_ERROR",
+      "Unable to undo update."
+    );
   }
 };
 

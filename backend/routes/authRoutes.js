@@ -1,17 +1,17 @@
 
 const express = require("express");
-
-const {
-  registerConductor,
-  loginUser
-} = require("../controllers/authController");
-
 const router = express.Router();
 
-// Conductor registration
-router.post("/register", registerConductor);
+const {
+  login,
+  register,
+  me
+} = require("../controllers/authController");
 
-// Admin and conductor login
-router.post("/login", loginUser);
+const { protect } = require("../middleware/authMiddleware");
+
+router.post("/login", login);
+router.post("/register", register);
+router.get("/me", protect, me);
 
 module.exports = router;
