@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://localhost:5000/api/auth/register
+method: POST
+body:
+  type: json
+  content: "\"name\": ;\r
+
+    \"email\":\r
+
+    \"password\":\r
+
+    \"buscode\":"
+order: 9000

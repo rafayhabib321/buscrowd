@@ -1,0 +1,4 @@
+$kind: http-request
+url: http://localhost:5000/api/stops
+method: GET
+order: 4000

@@ -2,9 +2,10 @@
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
-
 const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
 const stopRoutes = require("./routes/stopRoutes");
+const updateRoutes = require("./routes/updateRoutes");
 
 const app = express();
 
@@ -13,7 +14,8 @@ app.use(cors());
 app.use(express.json());
 // Stop routes
 app.use("/api/stops", stopRoutes);
-
+app.use("/api/auth", authRoutes);
+app.use("/api/updates", updateRoutes);
 // Health check
 app.get("/api/health", (req, res) => {
   res.status(200).json({

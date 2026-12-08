@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:5000/api/updates
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"bus\": \"6b17c8d5b3eeb00edc0bd3a3\",\r
+
+    \  \"level\": \"full\",\r
+
+    \  \"nearStop\": \"6b17c8d4b3eeb00edc0bd393\"\r
+
+    }"
+order: 12000

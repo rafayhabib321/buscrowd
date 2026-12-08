@@ -1,0 +1,22 @@
+$kind: collection
+description: |-
+  ### Welcome to Postman! This is your first collection. 
+
+  Collections are your starting point for building and testing APIs. You can use this one to:
+
+  • Group related requests
+  • Test your API in real-world scenarios
+  • Document and share your requests
+
+  Update the name and overview whenever you’re ready to make it yours.
+
+  [Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)
+variables:
+  - key: json_web_token_0ev7
+    secret: true
+  - key: json_web_token_1cim
+    secret: true
+  - key: last_update_id
+    value: ""
+    disabled: false
+    secret: false

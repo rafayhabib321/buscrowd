@@ -1,0 +1,16 @@
+$kind: http-request
+url: http://localhost:5000/api/updates
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "bus": "6b17c8d5b3eeb00edc0bd3a3",
+      "level": "full",
+      "nearStop": "6b17c8d4b3eeb00edc0bd393"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_1cim}}"
+order: 11000
