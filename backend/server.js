@@ -4,12 +4,15 @@ const cors = require("cors");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
+const stopRoutes = require("./routes/stopRoutes");
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+// Stop routes
+app.use("/api/stops", stopRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
