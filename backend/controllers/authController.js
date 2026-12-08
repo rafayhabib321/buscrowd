@@ -51,6 +51,7 @@ exports.login = async (req, res) => {
 
     res.status(200).json({ token, user: publicUser(user) });
   } catch (error) {
+    console.error("LOGIN ERROR:", error);
     sendError(res, 500, "SERVER_ERROR", "The server had a problem. Please try again.");
   }
 };
@@ -96,6 +97,7 @@ exports.register = async (req, res) => {
 
     res.status(201).json({ message: "Request received. An admin must approve your account." });
   } catch (error) {
+    console.error("REGISTER ERROR:", error);
     sendError(res, 500, "SERVER_ERROR", "The server had a problem. Please try again.");
   }
 };
