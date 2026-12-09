@@ -1,4 +1,4 @@
-const routeRoutes = require("./routes/routeRoutes");
+
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
@@ -14,11 +14,12 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+// Admin routes
 app.use("/api/admin", adminRoutes);
+
+// Public routes
 app.use("/api/routes", routeRoutes);
-
-
-// Stop routes
 app.use("/api/stops", stopRoutes);
 
 // Authentication routes
