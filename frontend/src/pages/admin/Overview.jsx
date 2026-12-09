@@ -146,6 +146,58 @@ function Approvals({ onChanged, notify }) {
   )
 }
 
+
+function ApprovedConductors({ refreshKey }) {
+  const approved = useAsync(() => api.getConductors('approved'), [refreshKey])
+  const rows = approved.data?.conductors ?? []
+
+  return (
+    <section id="approved-conductors" className={`${card} min-w-0`}>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className={h2}>Approved Conductors</h2>
+        <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900">
+          {rows.length} approved
+        </span>
+      </div>
+
+      {approved.loading && <Loading />}
+      {approved.error && <ErrorState error={approved.error} onRetry={approved.reload} />}
+
+      {!approved.loading && !approved.error && rows.length === 0 && (
+        <EmptyState icon="users" title="No approved conductors">
+          Approved conductors will appear here.
+        </EmptyState>
+      )}
+
+      {rows.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[420px] border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-xs text-slate-600">
+                <th className="py-2 pr-2 font-semibold">Name</th>
+                <th className="p-2 font-semibold">Email</th>
+                <th className="py-2 pl-2 font-semibold">Assigned bus</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.id} className="border-t border-slate-200">
+                  <td className="py-3 pr-2 font-semibold">{c.name}</td>
+                  <td className="p-2">{c.email}</td>
+                  <td className="py-3 pl-2">
+                    {c.assignedBus?.code ?? 'Not assigned'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
+
 function Flagged({ flagged }) {
   const [dismissed, setDismissed] = useState([])
   const rows = (flagged.data?.flagged ?? []).filter((f) => !dismissed.includes(`${f.bus}|${f.reason}`))
@@ -192,6 +244,7 @@ export default function Overview() {
   const [deleting, setDeleting] = useState(null)
   const [tableError, setTableError] = useState('')
   const [toast, setToast] = useState(null)
+  const [conductorRefresh, setConductorRefresh] = useState(0)
 
   useEffect(() => {
     if (!toast) return undefined
@@ -241,9 +294,17 @@ export default function Overview() {
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        <Approvals onChanged={() => stats.reload()} notify={(message) => setToast({ id: Date.now(), message })} />
+        <Approvals
+          onChanged={() => {
+            stats.reload()
+            setConductorRefresh((v) => v + 1)
+          }}
+          notify={(message) => setToast({ id: Date.now(), message })}
+        />
         <Flagged flagged={flagged} />
       </div>
+
+<ApprovedConductors refreshKey={conductorRefresh} />
 
       <section className={card}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

@@ -2,6 +2,7 @@
 const Route = require("../models/Route");
 const Bus = require("../models/Bus");
 const Update = require("../models/Update");
+const Stop = require("../models/Stop");
 
 const OUTDATED_AFTER_MIN = 30;
 
@@ -44,16 +45,25 @@ exports.getRoutes = async (req, res) => {
   try {
     const q = (req.query.q || "").trim();
 
-    const filter = q
-      ? {
-          $or: [
-            { code: { $regex: q, $options: "i" } },
-            { origin: { $regex: q, $options: "i" } },
-            { destination: { $regex: q, $options: "i" } },
-            { headsign: { $regex: q, $options: "i" } }
-          ]
-        }
-      : {};
+    let filter = {};
+
+if (q) {
+  const matchingStops = await Stop.find({
+    name: { $regex: q, $options: "i" }
+  }).select("_id");
+
+  const matchingStopIds = matchingStops.map((stop) => stop._id);
+
+  filter = {
+    $or: [
+      { code: { $regex: q, $options: "i" } },
+      { origin: { $regex: q, $options: "i" } },
+      { destination: { $regex: q, $options: "i" } },
+      { headsign: { $regex: q, $options: "i" } },
+      { stops: { $in: matchingStopIds } }
+    ]
+  };
+}
 
     const routes = await Route.find(filter);
 

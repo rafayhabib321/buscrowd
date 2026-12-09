@@ -18,15 +18,18 @@ exports.getConductors = async (req, res) => {
       .sort({ createdAt: -1 });
 
     res.json({
-      conductors: conductors.map((c) => ({
-        id: c._id,
-        name: c.name,
-        email: c.email,
-        status: c.status,
-        requestedBus: c.requestedBus,
-        createdAt: c.createdAt
-      }))
-    });
+  conductors: conductors.map((c) => ({
+    id: c._id,
+    name: c.name,
+    email: c.email,
+    status: c.status,
+    requestedBus: c.requestedBus,
+    assignedBus: c.assignedBus
+      ? { id: c.assignedBus._id, code: c.assignedBus.code }
+      : null,
+    createdAt: c.createdAt
+  }))
+});
   } catch (error) {
     res.status(500).json({ error: { message: error.message } });
   }
@@ -37,7 +40,7 @@ exports.updateConductor = async (req, res) => {
   try {
     const { status, assignedBus } = req.body;
 
-    if (!["approved", "pending", "disabled"].includes(status)) {
+    if (!["approved", "pending", "disabled", "rejected"].includes(status)) {
       return res.status(400).json({
         error: { message: "Invalid conductor status" }
       });
