@@ -1,4 +1,3 @@
-
 const User = require("../models/User");
 const Bus = require("../models/Bus");
 const Route = require("../models/Route");

@@ -20,7 +20,7 @@ const getBusStatus = async (busId) => {
     undone: false
   })
     .sort({ createdAt: -1 })
-    .populate("nearStop", "name");
+    .populate("nearStop", "name lat lng");
 
   if (!update) return null;
 
@@ -28,7 +28,9 @@ const getBusStatus = async (busId) => {
     level: update.level,
     nearStop: {
       id: update.nearStop._id.toString(),
-      name: update.nearStop.name
+      name: update.nearStop.name,
+      lat: update.nearStop.lat,
+      lng: update.nearStop.lng
     },
     updatedAt: update.createdAt,
     outdated:

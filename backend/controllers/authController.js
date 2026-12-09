@@ -12,12 +12,19 @@ const sendError = (res, status, code, message, fields) =>
 
 // Return public user information (never the password)
 const publicUser = (user) => ({
-  id: user._id,
+  id: user._id.toString(),
   name: user.name,
   email: user.email,
   role: user.role,
   status: user.status,
   assignedBus: user.assignedBus
+    ? {
+        id: user.assignedBus._id.toString(),
+        code: user.assignedBus.code,
+        route: user.assignedBus.route.toString(),
+        direction: user.assignedBus.direction
+      }
+    : null
 });
 
 // Generate JWT token
@@ -136,7 +143,7 @@ const login = async (req, res) => {
 
     const user = await User.findOne({
       email: email.trim().toLowerCase()
-    });
+    }).populate("assignedBus", "_id code route");
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return sendError(
