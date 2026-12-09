@@ -1,4 +1,3 @@
-
 const User = require("../models/User");
 const Bus = require("../models/Bus");
 const Route = require("../models/Route");
@@ -109,6 +108,8 @@ exports.getStats = async (req, res) => {
       if (age > 45) crowding.outdated++;
       else if (crowding[update.level] !== undefined) crowding[update.level]++;
     }
+
+    crowding.outdated += totalBuses - seen.size;
 
     res.json({
       activeBuses,

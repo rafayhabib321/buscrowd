@@ -7,11 +7,11 @@ const {
   searchRoutes
 } = require("../controllers/routeController");
 
-// Search routes between two stops
-router.get("/search", searchRoutes);
-
 // Get all routes
 router.get("/", getRoutes);
+
+// Search routes between two stops
+router.get("/search", searchRoutes);
 
 // Get one route by ID
 router.get("/:id", getRoute);

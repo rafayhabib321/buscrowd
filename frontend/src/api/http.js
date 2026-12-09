@@ -45,7 +45,7 @@ export const httpApi = {
   getRoutes: (q) => request(`/api/routes${qs({ q })}`),
   getRoute: (id) => request(`/api/routes/${id}`),
   getStops: () => request('/api/stops'),
-  search: (from, to) => request(`/api/search${qs({ from, to })}`),
+  search: (from, to) => request(`/api/routes/search${qs({ from, to })}`),
 
   login: (email, password) => request('/api/auth/login', { method: 'POST', body: { email, password } }),
   register: (body) => request('/api/auth/register', { method: 'POST', body }),

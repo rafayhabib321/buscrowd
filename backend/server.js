@@ -8,6 +8,7 @@ const authRoutes = require("./routes/authRoutes");
 const stopRoutes = require("./routes/stopRoutes");
 const updateRoutes = require("./routes/updateRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const routeRoutes = require("./routes/routeRoutes");
 
 const app = express();
 
