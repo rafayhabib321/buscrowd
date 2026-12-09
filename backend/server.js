@@ -8,12 +8,14 @@ const authRoutes = require("./routes/authRoutes");
 const stopRoutes = require("./routes/stopRoutes");
 const updateRoutes = require("./routes/updateRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const routeRoutes = require("./routes/routeRoutes");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 app.use("/api/admin", adminRoutes);
+app.use("/api/routes", routeRoutes);
 
 
 // Stop routes

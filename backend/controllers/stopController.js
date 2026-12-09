@@ -5,7 +5,14 @@ const Stop = require("../models/Stop");
 exports.getAllStops = async (req, res) => {
   try {
     const stops = await Stop.find();
-    res.status(200).json(stops);
+    res.status(200).json({
+      stops: stops.map(stop => ({
+        id: stop._id.toString(),
+        name: stop.name,
+        lat: stop.lat,
+        lng: stop.lng
+     }))
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

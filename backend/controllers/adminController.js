@@ -110,6 +110,8 @@ exports.getStats = async (req, res) => {
       else if (crowding[update.level] !== undefined) crowding[update.level]++;
     }
 
+    crowding.outdated += totalBuses - seen.size;
+
     res.json({
       activeBuses,
       updatesToday,
