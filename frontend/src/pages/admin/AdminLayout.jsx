@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
 import Icon from '../../components/Icon.jsx'
 import { LogoMark } from '../../components/Logo.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -9,7 +10,7 @@ const LINKS = [
   { to: '/admin/routes/new', label: 'Add route' },
 ]
 const ANCHORS = [
-  { href: '/admin#conductors', label: 'Conductors' },
+  { href: '/admin#approved-conductors', label: 'Conductors' },
   { href: '/admin#flagged', label: 'Flagged updates' },
   { href: '/admin#routes', label: 'Routes and buses' },
 ]
@@ -17,8 +18,20 @@ const ANCHORS = [
 export default function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const item = 'flex h-11 items-center rounded-[10px] px-3 text-sm'
+  useEffect(() => {
+  if (!hash) return
+
+  const id = hash.substring(1)
+
+  requestAnimationFrame(() => {
+    document.getElementById(id)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    })
+  })
+}, [pathname, hash])
 
   return (
     <div className="flex min-h-dvh flex-wrap bg-canvas">
@@ -44,9 +57,14 @@ export default function AdminLayout() {
             </NavLink>
           ))}
           {ANCHORS.map((a) => (
-            <a key={a.href} href={a.href} className={`${item} font-medium text-slate-300 hover:bg-slate-800`}>
+            <button
+              key={a.href}
+              type="button"
+              onClick={() => navigate(a.href)}
+              className={`${item} text-left font-medium text-slate-300 hover:bg-slate-800`}
+            >
               {a.label}
-            </a>
+            </button>
           ))}
         </nav>
         <button
