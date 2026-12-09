@@ -145,6 +145,26 @@ export default function RoutePage() {
           <>
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
               <Highlight route={route} />
+              {route.stops?.length > 0 && (
+  <div className="rounded-2xl border border-slate-200 p-3">
+    <h2 className="mb-3 font-display text-[17px] font-bold">
+      Stops on this route
+    </h2>
+
+    <div className="space-y-3">
+      {route.stops.map((stop, index) => (
+        <div key={stop.id || index} className="flex items-center gap-3">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+            {index + 1}
+          </div>
+          <span className="text-sm font-medium text-slate-800">
+            {stop.name}
+          </span>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-[17px] font-bold">Buses on this route</h2>
                 {USE_MOCKS && <span className="text-xs text-slate-600">Demo data</span>}

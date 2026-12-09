@@ -96,5 +96,11 @@ export const httpApi = {
     return route
   },
 
+  createBus: (payload) =>
+  request('/api/admin/buses', {
+    method: 'POST',
+    body: payload,
+  }),
+
   deleteRoute: (id) => request(`/api/admin/routes/${id}`, { method: 'DELETE' }),
 }

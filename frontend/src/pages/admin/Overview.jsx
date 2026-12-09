@@ -35,14 +35,14 @@ function Stat({ label, value, accent }) {
   )
 }
 
-function Approvals({ onChanged, notify }) {
+function Approvals({ onChanged, notify, refreshKey }) {
   const [leaving, setLeaving] = useState(null)
   const pending = useAsync(() => api.getConductors('pending'), [])
   const buses = useAsync(async () => {
     const { routes } = await api.getRoutes()
     const details = await Promise.all(routes.map((r) => api.getRoute(r.id)))
     return details.flatMap((r) => r.buses.map((b) => ({ ...b, routeCode: r.code })))
-  }, [])
+  }, [refreshKey])
   const [picked, setPicked] = useState({})
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
@@ -52,7 +52,7 @@ function Approvals({ onChanged, notify }) {
 
   async function decide(c, status) {
     setError('')
-    const wanted = picked[c.id] ?? allBuses.find((b) => b.code === c.requestedBus)?.id
+    const wanted = picked[c.id] ?? allBuses.find((b) => b.code === c.requestedBus?.code)?.id
     if (status === 'approved' && !wanted) {
       setError(`Pick a bus for ${c.name} before approving.`)
       return
@@ -84,7 +84,26 @@ function Approvals({ onChanged, notify }) {
       </div>
       {pending.loading && <Loading />}
       {pending.error && <ErrorState error={pending.error} onRetry={pending.reload} />}
-      <FormError>{error}</FormError>
+      {error && (
+  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3">
+    <p className="text-sm font-medium text-red-700">{error}</p>
+
+    {error.toLowerCase().includes('already assigned') && (
+      <button
+        type="button"
+        onClick={() =>
+          document.getElementById('add-bus')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          })
+        }
+        className={btnPrimary}
+      >
+        Add Bus
+      </button>
+    )}
+  </div>
+)}
       {!pending.loading && !pending.error && rows.length === 0 && (
         <EmptyState icon="check" title="No pending requests">New conductor requests will appear here.</EmptyState>
       )}
@@ -114,18 +133,27 @@ function Approvals({ onChanged, notify }) {
                     </td>
                     <td className="p-2">
                       <select
-                        aria-label={`Bus for ${c.name}`}
-                        value={picked[c.id] ?? guess}
-                        onChange={(e) => setPicked((p) => ({ ...p, [c.id]: e.target.value }))}
-                        className="h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm"
-                      >
-                        <option value="">{c.requestedBus ? `Asked: ${c.requestedBus}` : 'Pick a bus'}</option>
-                        {allBuses.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.code} ({b.routeCode})
-                          </option>
-                        ))}
-                      </select>
+  aria-label={`Bus for ${c.name}`}
+  value={picked[c.id] ?? guess}
+  onChange={(e) => setPicked((p) => ({ ...p, [c.id]: e.target.value }))}
+  className="h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm"
+>
+  <option value="">
+    {c.requestedBus?.code
+      ? `Asked: ${c.requestedBus.code}`
+      : 'Pick a bus'}
+  </option>
+
+  {allBuses
+    .filter((b) => !rows.some(
+      (conductor) => conductor.assignedBus?.code === b.code
+    ))
+    .map((b) => (
+      <option key={b.id} value={b.id}>
+        {b.code} ({b.routeCode})
+      </option>
+    ))}
+</select>
                     </td>
                     <td className="space-x-1.5 whitespace-nowrap py-2 pl-2 text-right">
                       <button type="button" disabled={busyId === c.id} onClick={() => decide(c, 'approved')} className={btnPrimary}>
@@ -147,21 +175,38 @@ function Approvals({ onChanged, notify }) {
 }
 
 
+
 function ApprovedConductors({ refreshKey }) {
   const approved = useAsync(() => api.getConductors('approved'), [refreshKey])
-  const rows = approved.data?.conductors ?? []
+
+  const rows = (approved.data?.conductors ?? []).filter(
+    (c) => c.email?.toLowerCase() !== 'conductor@test.com'
+  )
+
+  const profileImages = {
+    'abdul rafay': '/conductors/abdul-rafay.png',
+    'mohsin ahmed': '/conductors/mohsin-ahmed.png',
+    'syed abdul muiz': '/conductors/syed-abdul-muiz.png',
+    'mayur shahani': '/conductors/mayur-shahani.png',
+    'sana': '/conductors/sana.png',
+    'bakhtawar': '/conductors/bakhtawar.png',
+  }
 
   return (
     <section id="approved-conductors" className={`${card} min-w-0`}>
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-5 flex items-center justify-between">
         <h2 className={h2}>Approved Conductors</h2>
+
         <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900">
           {rows.length} approved
         </span>
       </div>
 
       {approved.loading && <Loading />}
-      {approved.error && <ErrorState error={approved.error} onRetry={approved.reload} />}
+
+      {approved.error && (
+        <ErrorState error={approved.error} onRetry={approved.reload} />
+      )}
 
       {!approved.loading && !approved.error && rows.length === 0 && (
         <EmptyState icon="users" title="No approved conductors">
@@ -169,33 +214,55 @@ function ApprovedConductors({ refreshKey }) {
         </EmptyState>
       )}
 
-      {rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px] border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-xs text-slate-600">
-                <th className="py-2 pr-2 font-semibold">Name</th>
-                <th className="p-2 font-semibold">Email</th>
-                <th className="py-2 pl-2 font-semibold">Assigned bus</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((c) => (
-                <tr key={c.id} className="border-t border-slate-200">
-                  <td className="py-3 pr-2 font-semibold">{c.name}</td>
-                  <td className="p-2">{c.email}</td>
-                  <td className="py-3 pl-2">
+      {!approved.loading && !approved.error && rows.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {rows.map((c) => {
+            const image = profileImages[c.name?.trim().toLowerCase()]
+
+            return (
+              <div
+                key={c.id}
+                className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-5 text-center"
+              >
+                {image ? (
+                  <img
+                    src={image}
+                    alt={c.name}
+                    className="mb-3 h-24 w-24 rounded-full border-4 border-slate-100 object-cover object-center"
+                  />
+                ) : (
+                  <div className="mb-3 flex h-24 w-24 items-center justify-center rounded-full bg-blue-100 text-2xl font-bold text-blue-700">
+                    {c.name?.charAt(0)?.toUpperCase() ?? '?'}
+                  </div>
+                )}
+
+                <h3 className="font-display text-base font-bold text-slate-900">
+                  {c.name}
+                </h3>
+
+                <p className="mt-1 break-all text-xs text-slate-500">
+                  {c.email}
+                </p>
+
+                <div className="mt-4 w-full rounded-xl bg-slate-50 p-3">
+                  <p className="text-xs text-slate-500">Assigned bus</p>
+                  <p className="mt-1 font-semibold text-slate-800">
                     {c.assignedBus?.code ?? 'Not assigned'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </p>
+                </div>
+
+                <span className="mt-3 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                  Approved
+                </span>
+              </div>
+            )
+          })}
         </div>
       )}
     </section>
   )
 }
+
 
 
 function Flagged({ flagged }) {
@@ -231,6 +298,89 @@ function Flagged({ flagged }) {
           )
         })}
       </div>
+    </section>
+  )
+}
+
+function AddBus({ routes, onCreated, notify }) {
+  const [code, setCode] = useState('')
+  const [routeId, setRouteId] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const selectedRoute = routes.find(
+    (r) => r.id === (routeId || routes[0]?.id)
+  )
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+
+    if (!selectedRoute) {
+      setError('Please select a route.')
+      return
+    }
+
+    setSaving(true)
+
+    try {
+      await api.createBus({
+        code: code.trim(),
+        route: selectedRoute.id,
+        direction: selectedRoute.headsign,
+      })
+
+      setCode('')
+      notify('Bus added successfully.')
+      await onCreated()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section id="add-bus" className={card}>
+      <h2 className={h2}>Add Bus</h2>
+      <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label className="mb-1 block text-sm font-semibold">Bus code</label>
+          <input
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="e.g. Bus-104"
+            className="h-10 rounded-lg border border-slate-300 px-3 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-semibold">Route</label>
+          <select
+            required
+            value={routeId || routes[0]?.id || ''}
+            onChange={(e) => setRouteId(e.target.value)}
+            className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+          >
+            {routes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.code} ({r.origin} - {r.destination})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving || !routes.length}
+          className={btnPrimary}
+        >
+          {saving ? 'Adding...' : 'Add Bus'}
+        </button>
+      </form>
+
+      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
     </section>
   )
 }
@@ -294,15 +444,28 @@ export default function Overview() {
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        <Approvals
-          onChanged={() => {
-            stats.reload()
-            setConductorRefresh((v) => v + 1)
-          }}
-          notify={(message) => setToast({ id: Date.now(), message })}
-        />
-        <Flagged flagged={flagged} />
-      </div>
+  <div className="flex min-w-0 flex-[3_1_420px] flex-col gap-4">
+    <Approvals
+  refreshKey={conductorRefresh}
+  onChanged={() => {
+    stats.reload()
+    setConductorRefresh((v) => v + 1)
+  }}
+  notify={(message) => setToast({ id: Date.now(), message })}
+/>
+
+    <AddBus
+      routes={routes}
+      onCreated={async () => {
+        await network.reload()
+        stats.reload()
+      }}
+      notify={(message) => setToast({ id: Date.now(), message })}
+    />
+  </div>
+
+  <Flagged flagged={flagged} />
+</div>
 
 <ApprovedConductors refreshKey={conductorRefresh} />
 
