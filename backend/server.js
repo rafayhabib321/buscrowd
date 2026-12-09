@@ -1,4 +1,4 @@
-
+const routeRoutes = require("./routes/routeRoutes");
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();

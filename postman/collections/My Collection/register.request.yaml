@@ -3,11 +3,15 @@ url: http://localhost:5000/api/auth/register
 method: POST
 body:
   type: json
-  content: "\"name\": ;\r
+  content: "{\r
 
-    \"email\":\r
+    \  \"name\": \"Test Conductor\",\r
 
-    \"password\":\r
+    \  \"email\": \"test4@buscrowd.demo\",\r
 
-    \"buscode\":"
+    \  \"password\": \"demo1234\",\r
+
+    \  \"busCode\": \"BUS-207\"\r
+
+    }"
 order: 9000
