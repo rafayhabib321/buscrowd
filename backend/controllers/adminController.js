@@ -13,9 +13,10 @@ exports.getConductors = async (req, res) => {
     if (status) filter.status = status;
 
     const conductors = await User.find(filter)
-      .select("-password")
-      .populate("assignedBus", "code")
-      .sort({ createdAt: -1 });
+  .select("-password")
+  .populate("assignedBus", "code")
+  .populate("requestedBus", "code")
+  .sort({ createdAt: -1 });
 
     res.json({
   conductors: conductors.map((c) => ({
@@ -57,15 +58,30 @@ exports.updateConductor = async (req, res) => {
       });
     }
 
-    if (assignedBus) {
-      const bus = await Bus.findById(assignedBus);
-      if (!bus) {
-        return res.status(404).json({
-          error: { message: "Bus not found" }
-        });
-      }
-      conductor.assignedBus = assignedBus;
-    }
+    if (status === "approved" && assignedBus) {
+  const bus = await Bus.findById(assignedBus);
+
+  if (!bus) {
+    return res.status(404).json({
+      error: { message: "Bus not found" }
+    });
+  }
+
+  const alreadyAssigned = await User.findOne({
+    _id: { $ne: conductor._id },
+    role: "conductor",
+    status: "approved",
+    assignedBus: assignedBus
+  });
+
+  if (alreadyAssigned) {
+    return res.status(400).json({
+      error: { message: "This bus is already assigned to another conductor." }
+    });
+  }
+
+  conductor.assignedBus = assignedBus;
+}
 
     conductor.status = status;
     await conductor.save();
@@ -294,6 +310,7 @@ exports.deleteRoute = async (req, res) => {
   }
 };
 
+
 // 10. POST create bus
 exports.createBus = async (req, res) => {
   try {
@@ -305,14 +322,32 @@ exports.createBus = async (req, res) => {
       });
     }
 
+    const cleanCode = code.trim();
+
+    // Check whether bus code already exists
+    const existingBus = await Bus.findOne({ code: cleanCode });
+
+    if (existingBus) {
+      return res.status(409).json({
+        error: {
+          message: "This bus code already exists. Please choose a different bus code."
+        }
+      });
+    }
+
     const routeExists = await Route.findById(route);
+
     if (!routeExists) {
       return res.status(404).json({
         error: { message: "Route not found" }
       });
     }
 
-    const bus = await Bus.create({ code, route, direction });
+    const bus = await Bus.create({
+      code: cleanCode,
+      route,
+      direction
+    });
 
     res.status(201).json({
       id: bus._id,
@@ -320,7 +355,19 @@ exports.createBus = async (req, res) => {
       route: bus.route,
       direction: bus.direction
     });
+
   } catch (error) {
-    res.status(400).json({ error: { message: error.message } });
+    if (error.code === 11000) {
+      return res.status(409).json({
+        error: {
+          message: "This bus code already exists. Please choose a different bus code."
+        }
+      });
+    }
+
+    res.status(400).json({
+      error: { message: error.message }
+    });
   }
 };
+
