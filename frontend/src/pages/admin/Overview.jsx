@@ -180,16 +180,18 @@ function ApprovedConductors({ refreshKey }) {
   const approved = useAsync(() => api.getConductors('approved'), [refreshKey])
 
   const rows = (approved.data?.conductors ?? []).filter(
-    (c) => c.email?.toLowerCase() !== 'conductor@test.com'
-  )
+  (c) =>
+    c.email?.toLowerCase() !== 'conductor@test.com' &&
+    c.name?.trim().toLowerCase() !== 'samad chandio'
+)
 
   const profileImages = {
-    'abdul rafay': '/conductors/abdul-rafay.png',
+    'abdul rafay': '/conductors/rafay.png',
     'mohsin ahmed': '/conductors/mohsin-ahmed.png',
     'syed abdul muiz': '/conductors/syed-abdul-muiz.png',
     'mayur shahani': '/conductors/mayur-shahani.png',
-    'sana': '/conductors/sana.png',
-    'bakhtawar': '/conductors/bakhtawar.png',
+    'shehzar sharif': '/conductors/shehzar.jpeg',
+    'samad chandio': '/conductors/samad-chandio.jpeg',
   }
 
   return (
